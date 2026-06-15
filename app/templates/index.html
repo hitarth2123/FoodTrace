@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodTrace — Farm-to-Fork</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green: #2d6a4f; --green-light: #40916c; --green-pale: #d8f3dc;
+      --bg: #f8faf9; --card: #ffffff; --border: #e0e7e3;
+      --text: #1b2e25; --muted: #6b8f7a; --danger: #c0392b; --warn: #e67e22;
+    }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ---------- NAV ---------- */
+    nav {
+      background: var(--green); color: #fff; padding: 0 2rem;
+      display: flex; align-items: center; justify-content: space-between; height: 56px;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    nav .brand { font-size: 1.2rem; font-weight: 700; letter-spacing: .5px; }
+    nav .brand span { opacity: .7; font-weight: 400; font-size: .9rem; margin-left: .4rem; }
+    nav .nav-right { display: flex; gap: .5rem; align-items: center; }
+    nav button { background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3);
+      color: #fff; padding: .35rem .9rem; border-radius: 6px; cursor: pointer; font-size: .85rem; }
+    nav button:hover { background: rgba(255,255,255,.25); }
+    #userInfo { font-size: .82rem; opacity: .85; }
+
+    /* ---------- LAYOUT ---------- */
+    .page { display: none; }
+    .page.active { display: block; }
+    main { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    /* ---------- LOGIN ---------- */
+    #loginPage { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 56px); }
+    .login-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 2.5rem; width: 100%; max-width: 380px; box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+    .login-card h2 { color: var(--green); margin-bottom: 1.5rem; font-size: 1.4rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: .85rem; font-weight: 500; margin-bottom: .35rem; color: var(--muted); }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: .55rem .75rem; border: 1px solid var(--border); border-radius: 7px;
+      font-size: .95rem; background: var(--bg); color: var(--text); transition: border .2s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: var(--green-light); box-shadow: 0 0 0 3px rgba(64,145,108,.15);
+    }
+
+    /* ---------- BUTTONS ---------- */
+    .btn { padding: .5rem 1.1rem; border-radius: 7px; border: none; cursor: pointer; font-size: .9rem; font-weight: 500; transition: opacity .15s; }
+    .btn:hover { opacity: .85; }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-secondary { background: var(--green-pale); color: var(--green); }
+    .btn-danger { background: #fde8e6; color: var(--danger); }
+    .btn-sm { padding: .3rem .7rem; font-size: .8rem; }
+    .btn-full { width: 100%; }
+
+    /* ---------- TABS ---------- */
+    .tabs { display: flex; gap: .25rem; border-bottom: 2px solid var(--border); margin-bottom: 1.5rem; }
+    .tab { padding: .6rem 1.2rem; border: none; background: none; cursor: pointer;
+      font-size: .9rem; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -2px; }
+    .tab.active { color: var(--green); border-bottom-color: var(--green); font-weight: 600; }
+
+    /* ---------- CARDS & TABLES ---------- */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 1.5rem; margin-bottom: 1.5rem; }
+    .card h3 { font-size: 1rem; margin-bottom: 1rem; color: var(--green); }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th { text-align: left; padding: .6rem .75rem; background: var(--green-pale);
+      color: var(--green); font-weight: 600; border-bottom: 2px solid var(--border); }
+    td { padding: .55rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f3faf5; }
+    .empty { color: var(--muted); font-style: italic; font-size: .85rem; padding: 1rem 0; }
+
+    /* ---------- STATS ---------- */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 1.2rem 1.5rem; text-align: center; }
+    .stat-card .num { font-size: 2rem; font-weight: 700; color: var(--green); }
+    .stat-card .label { font-size: .8rem; color: var(--muted); margin-top: .2rem; }
+
+    /* ---------- STATUS BADGE ---------- */
+    .badge { display: inline-block; padding: .2rem .55rem; border-radius: 20px; font-size: .75rem; font-weight: 600; }
+    .badge-pending    { background: #fef9c3; color: #854d0e; }
+    .badge-in_transit { background: #dbeafe; color: #1e40af; }
+    .badge-delivered  { background: #dcfce7; color: #166534; }
+    .badge-cancelled  { background: #fee2e2; color: #991b1b; }
+
+    /* ---------- ALERTS ---------- */
+    .alert { padding: .75rem 1rem; border-radius: 7px; margin-bottom: 1rem; font-size: .88rem; }
+    .alert-error { background: #fde8e6; color: var(--danger); border: 1px solid #f5c6c2; }
+    .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+
+    /* ---------- MODAL ---------- */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4);
+      display: flex; align-items: center; justify-content: center; z-index: 200; }
+    .modal-overlay.hidden { display: none; }
+    .modal { background: var(--card); border-radius: 12px; padding: 2rem; width: 100%;
+      max-width: 480px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,.15); }
+    .modal h3 { margin-bottom: 1.2rem; color: var(--green); }
+    .modal-footer { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1.2rem; }
+
+    .header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .header-row h2 { font-size: 1.2rem; }
+    .role-badge { font-size: .75rem; background: var(--green-pale); color: var(--green);
+      padding: .2rem .6rem; border-radius: 20px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">🌿 FoodTrace <span>Farm-to-Fork</span></div>
+  <div class="nav-right">
+    <span id="userInfo"></span>
+    <button id="logoutBtn" style="display:none" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- ===== LOGIN PAGE ===== -->
+<div id="loginPage" class="page active" style="display:flex">
+  <div class="login-card">
+    <h2>Sign in to FoodTrace</h2>
+    <div id="loginAlert"></div>
+    <div class="form-group">
+      <label>Username</label>
+      <input id="loginUsername" type="text" placeholder="admin" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input id="loginPassword" type="password" placeholder="••••••••" />
+    </div>
+    <button class="btn btn-primary btn-full" onclick="login()">Sign In</button>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="appPage" class="page">
+  <main>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('dashboard')">Dashboard</button>
+      <button class="tab" onclick="showTab('farms')">Farms</button>
+      <button class="tab" onclick="showTab('batches')">Food Batches</button>
+      <button class="tab" onclick="showTab('shipments')">Shipments</button>
+    </div>
+
+    <!-- DASHBOARD TAB -->
+    <div id="tab-dashboard">
+      <div class="header-row"><h2>Analytics Dashboard</h2><button class="btn btn-secondary btn-sm" onclick="loadDashboard()">Refresh</button></div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="num" id="stat-farms">–</div><div class="label">Total Farms</div></div>
+        <div class="stat-card"><div class="num" id="stat-batches">–</div><div class="label">Food Batches</div></div>
+        <div class="stat-card"><div class="num" id="stat-shipments">–</div><div class="label">Shipments</div></div>
+        <div class="stat-card"><div class="num" id="stat-pending">–</div><div class="label">Pending</div></div>
+        <div class="stat-card"><div class="num" id="stat-in_transit">–</div><div class="label">In Transit</div></div>
+        <div class="stat-card"><div class="num" id="stat-delivered">–</div><div class="label">Delivered</div></div>
+        <div class="stat-card"><div class="num" id="stat-cancelled">–</div><div class="label">Cancelled</div></div>
+      </div>
+      <div class="card">
+        <h3>Batches by Harvest Date Range</h3>
+        <div style="display:flex;gap:.75rem;align-items:flex-end;flex-wrap:wrap">
+          <div class="form-group" style="margin:0"><label>Start Date</label><input type="date" id="rangeStart" /></div>
+          <div class="form-group" style="margin:0"><label>End Date</label><input type="date" id="rangeEnd" /></div>
+          <button class="btn btn-secondary" onclick="loadDashboard()">Filter</button>
+        </div>
+        <p style="margin-top:1rem;color:var(--muted);font-size:.9rem">Batches in range: <strong id="stat-range">–</strong>
+          <span id="stat-range-hint" style="font-size:.8rem;color:var(--muted);margin-left:.5rem">(no filter — showing all)</span>
+        </p>
+      </div>
+      <div id="dashAlert"></div>
+    </div>
+
+    <!-- FARMS TAB -->
+    <div id="tab-farms" style="display:none">
+      <div class="header-row">
+        <h2>Farms</h2>
+        <button class="btn btn-primary btn-sm" onclick="openModal('farm')">+ Add Farm</button>
+      </div>
+      <div id="farmsAlert"></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table id="farmsTable">
+          <thead><tr><th>ID</th><th>Name</th><th>Location</th><th>Owner Contact</th><th>Batches</th><th>Actions</th></tr></thead>
+          <tbody id="farmsTbody"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BATCHES TAB -->
+    <div id="tab-batches" style="display:none">
+      <div class="header-row">
+        <h2>Food Batches</h2>
+        <button class="btn btn-primary btn-sm" onclick="openModal('batch')">+ Add Batch</button>
+      </div>
+      <div id="batchesAlert"></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table>
+          <thead><tr><th>ID</th><th>Tracking ID</th><th>Product</th><th>Qty</th><th>Harvest Date</th><th>Farm</th><th>Actions</th></tr></thead>
+          <tbody id="batchesTbody"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SHIPMENTS TAB -->
+    <div id="tab-shipments" style="display:none">
+      <div class="header-row">
+        <h2>Shipments</h2>
+        <button class="btn btn-primary btn-sm" onclick="openModal('shipment')">+ Add Shipment</button>
+      </div>
+      <div id="shipmentsAlert"></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table>
+          <thead><tr><th>ID</th><th>Carrier</th><th>Origin → Dest</th><th>Batch</th><th>Status</th><th>Departure</th><th>Actions</th></tr></thead>
+          <tbody id="shipmentsTbody"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===== MODALS ===== -->
+<div id="modalOverlay" class="modal-overlay hidden">
+  <div class="modal">
+    <h3 id="modalTitle">Add</h3>
+    <div id="modalAlert"></div>
+    <div id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalSaveBtn" onclick="saveModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BASE = '';
+  let token = localStorage.getItem('ft_token') || '';
+  let role  = localStorage.getItem('ft_role')  || '';
+  let currentModal = null;
+  let editId = null;
+
+  // ── helpers ──────────────────────────────────────────────────────────────
+  const api = async (method, path, body) => {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (token) opts.headers['Authorization'] = `Bearer ${token}`;
+    if (body)  opts.body = JSON.stringify(body);
+    const r = await fetch(BASE + path, opts);
+    const json = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, data: json };
+  };
+
+  const showAlert = (id, msg, type='error') => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = msg ? `<div class="alert alert-${type}">${msg}</div>` : '';
+  };
+
+  const badge = s => `<span class="badge badge-${s}">${s.replace('_',' ')}</span>`;
+
+  // ── auth ─────────────────────────────────────────────────────────────────
+  const login = async () => {
+    const u = document.getElementById('loginUsername').value.trim();
+    const p = document.getElementById('loginPassword').value;
+    if (!u || !p) return showAlert('loginAlert','Username and password are required.');
+    const {ok, data} = await api('POST','/auth/login',{username:u,password:p});
+    if (!ok) return showAlert('loginAlert', data.message || 'Invalid credentials.');
+    token = data.access_token; role = data.role;
+    localStorage.setItem('ft_token', token);
+    localStorage.setItem('ft_role',  role);
+    document.getElementById('loginAlert').innerHTML = '';
+    showApp();
+  };
+
+  const logout = async () => {
+    await api('POST','/auth/logout');
+    token = ''; role = '';
+    localStorage.removeItem('ft_token');
+    localStorage.removeItem('ft_role');
+    document.getElementById('loginPage').style.display = 'flex';
+    document.getElementById('loginPage').classList.add('active');
+    document.getElementById('appPage').classList.remove('active');
+    document.getElementById('appPage').style.display = 'none';
+    document.getElementById('logoutBtn').style.display = 'none';
+    document.getElementById('userInfo').textContent = '';
+  };
+
+  const showApp = () => {
+    document.getElementById('loginPage').style.display = 'none';
+    document.getElementById('appPage').classList.add('active');
+    document.getElementById('logoutBtn').style.display = '';
+    document.getElementById('userInfo').textContent = `${localStorage.getItem('ft_role') || ''}`;
+    loadDashboard();
+    showTab('dashboard');
+  };
+
+  // ── tabs ─────────────────────────────────────────────────────────────────
+  const showTab = t => {
+    document.querySelectorAll('.tab').forEach((el,i) => {
+      const names = ['dashboard','farms','batches','shipments'];
+      el.classList.toggle('active', names[i] === t);
+    });
+    ['dashboard','farms','batches','shipments'].forEach(n => {
+      document.getElementById(`tab-${n}`).style.display = n === t ? '' : 'none';
+    });
+    if (t === 'farms')    loadFarms();
+    if (t === 'batches')  loadBatches();
+    if (t === 'shipments') loadShipments();
+    if (t === 'dashboard') loadDashboard();
+  };
+
+  // ── dashboard ────────────────────────────────────────────────────────────
+  const loadDashboard = async () => {
+    const start = document.getElementById('rangeStart')?.value || null;
+    const end   = document.getElementById('rangeEnd')?.value || null;
+    let path = '/analytics/dashboard';
+    const params = [];
+    if (start) params.push(`start_date=${start}`);
+    if (end)   params.push(`end_date=${end}`);
+    if (params.length) path += '?' + params.join('&');
+    const {ok, data} = await api('GET', path);
+    if (!ok) { showAlert('dashAlert', data.message || 'Cannot load dashboard (insufficient role?)'); return; }
+    showAlert('dashAlert','');
+    document.getElementById('stat-farms').textContent     = data.total_farms;
+    document.getElementById('stat-batches').textContent   = data.total_batches;
+    document.getElementById('stat-shipments').textContent = data.total_shipments;
+    document.getElementById('stat-range').textContent     = data.batches_in_range;
+    ['pending','in_transit','delivered','cancelled'].forEach(s => {
+      const el = document.getElementById(`stat-${s}`);
+      if (el) el.textContent = data.shipments_by_status?.[s] ?? 0;
+    });
+    // update hint text
+    const hint = document.getElementById('stat-range-hint');
+    if (hint) hint.textContent = (!start && !end) ? '(no filter — showing all)' : `(${start||'…'} → ${end||'…'})`;
+  };
+
+  // ── farms ────────────────────────────────────────────────────────────────
+  const loadFarms = async () => {
+    const {ok, data} = await api('GET','/operations/farms');
+    const tbody = document.getElementById('farmsTbody');
+    if (!ok) { tbody.innerHTML = `<tr><td colspan="6" class="empty">Error loading farms.</td></tr>`; return; }
+    if (!data.farms?.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty">No farms yet.</td></tr>`; return; }
+    tbody.innerHTML = data.farms.map(f => `
+      <tr>
+        <td>${f.id}</td>
+        <td><strong>${f.name}</strong></td>
+        <td>${f.location}</td>
+        <td>${f.owner_contact}</td>
+        <td>${f.batch_ids?.length ?? 0}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" onclick="openModal('farm',${JSON.stringify(f).replace(/"/g,'&quot;')})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteRecord('farms',${f.id})">Delete</button>
+        </td>
+      </tr>`).join('');
+  };
+
+  // ── batches ───────────────────────────────────────────────────────────────
+  const loadBatches = async () => {
+    const [bRes, fRes] = await Promise.all([api('GET','/operations/batches'), api('GET','/operations/farms')]);
+    const tbody = document.getElementById('batchesTbody');
+    if (!bRes.ok) { tbody.innerHTML = `<tr><td colspan="7" class="empty">Error loading batches.</td></tr>`; return; }
+    const farmMap = {};
+    (fRes.data?.farms || []).forEach(f => farmMap[f.id] = f.name);
+    if (!bRes.data.batches?.length) { tbody.innerHTML = `<tr><td colspan="7" class="empty">No batches yet.</td></tr>`; return; }
+    tbody.innerHTML = bRes.data.batches.map(b => `
+      <tr>
+        <td>${b.id}</td>
+        <td><code>${b.tracking_id}</code></td>
+        <td>${b.product_type}</td>
+        <td>${b.quantity} ${b.unit}</td>
+        <td>${b.harvest_date}</td>
+        <td>${farmMap[b.farm_id] || b.farm_id}</td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="deleteRecord('batches',${b.id})">Delete</button>
+        </td>
+      </tr>`).join('');
+  };
+
+  // ── shipments ─────────────────────────────────────────────────────────────
+  const loadShipments = async () => {
+    const {ok, data} = await api('GET','/operations/shipments');
+    const tbody = document.getElementById('shipmentsTbody');
+    if (!ok) { tbody.innerHTML = `<tr><td colspan="7" class="empty">Error loading shipments.</td></tr>`; return; }
+    if (!data.shipments?.length) { tbody.innerHTML = `<tr><td colspan="7" class="empty">No shipments yet.</td></tr>`; return; }
+    tbody.innerHTML = data.shipments.map(s => `
+      <tr>
+        <td>${s.id}</td>
+        <td>${s.carrier}</td>
+        <td>${s.origin} → ${s.destination}</td>
+        <td>${s.food_batch_id}</td>
+        <td>${badge(s.status)}</td>
+        <td>${s.departure?.slice(0,10) || '–'}</td>
+        <td>
+          <button class="btn btn-secondary btn-sm" onclick="openStatusModal(${s.id},'${s.status}')">Status</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteRecord('shipments',${s.id})">Delete</button>
+        </td>
+      </tr>`).join('');
+  };
+
+  // ── modals ────────────────────────────────────────────────────────────────
+  const openModal = async (type, existing) => {
+    currentModal = type; editId = existing?.id || null;
+    document.getElementById('modalAlert').innerHTML = '';
+    document.getElementById('modalTitle').textContent = (editId ? 'Edit ' : 'Add ') + {farm:'Farm',batch:'Food Batch',shipment:'Shipment'}[type];
+
+    let html = '';
+    if (type === 'farm') {
+      html = `
+        <div class="form-group"><label>Farm Name *</label><input id="mf-name" value="${existing?.name||''}" /></div>
+        <div class="form-group"><label>Location *</label><input id="mf-location" value="${existing?.location||''}" /></div>
+        <div class="form-group"><label>Owner Contact *</label><input id="mf-contact" value="${existing?.owner_contact||''}" /></div>`;
+    } else if (type === 'batch') {
+      const {data} = await api('GET','/operations/farms');
+      const opts = (data.farms||[]).map(f=>`<option value="${f.id}">${f.name}</option>`).join('');
+      html = `
+        <div class="form-group"><label>Tracking ID *</label><input id="mb-tid" /></div>
+        <div class="form-group"><label>Product Type *</label><input id="mb-product" /></div>
+        <div class="form-group"><label>Quantity *</label><input id="mb-qty" type="number" step="0.01" /></div>
+        <div class="form-group"><label>Unit *</label><input id="mb-unit" placeholder="kg, tons…" /></div>
+        <div class="form-group"><label>Harvest Date *</label><input id="mb-date" type="date" /></div>
+        <div class="form-group"><label>Farm *</label><select id="mb-farm">${opts}</select></div>`;
+    } else if (type === 'shipment') {
+      const {data} = await api('GET','/operations/batches');
+      const opts = (data.batches||[]).map(b=>`<option value="${b.id}">${b.tracking_id}</option>`).join('');
+      html = `
+        <div class="form-group"><label>Carrier *</label><input id="ms-carrier" /></div>
+        <div class="form-group"><label>Origin *</label><input id="ms-origin" /></div>
+        <div class="form-group"><label>Destination *</label><input id="ms-dest" /></div>
+        <div class="form-group"><label>Departure *</label><input id="ms-dep" type="datetime-local" /></div>
+        <div class="form-group"><label>Food Batch *</label><select id="ms-batch">${opts}</select></div>`;
+    }
+    document.getElementById('modalBody').innerHTML = html;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  };
+
+  const openStatusModal = (id, currentStatus) => {
+    currentModal = 'status'; editId = id;
+    document.getElementById('modalAlert').innerHTML = '';
+    document.getElementById('modalTitle').textContent = 'Update Shipment Status';
+    const statuses = ['pending','in_transit','delivered','cancelled'];
+    document.getElementById('modalBody').innerHTML = `
+      <div class="form-group"><label>Status</label>
+        <select id="ms-status">${statuses.map(s=>`<option value="${s}"${s===currentStatus?' selected':''}>${s.replace('_',' ')}</option>`).join('')}</select>
+      </div>`;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  };
+
+  const closeModal = () => {
+    document.getElementById('modalOverlay').classList.add('hidden');
+    currentModal = null; editId = null;
+  };
+
+  const saveModal = async () => {
+    showAlert('modalAlert','');
+    let res;
+    if (currentModal === 'farm') {
+      const body = {
+        name: document.getElementById('mf-name').value.trim(),
+        location: document.getElementById('mf-location').value.trim(),
+        owner_contact: document.getElementById('mf-contact').value.trim(),
+      };
+      res = editId
+        ? await api('PUT', `/operations/farms/${editId}`, body)
+        : await api('POST', '/operations/farms', body);
+    } else if (currentModal === 'batch') {
+      const body = {
+        tracking_id:  document.getElementById('mb-tid').value.trim(),
+        product_type: document.getElementById('mb-product').value.trim(),
+        quantity:     parseFloat(document.getElementById('mb-qty').value),
+        unit:         document.getElementById('mb-unit').value.trim(),
+        harvest_date: document.getElementById('mb-date').value,
+        farm_id:      parseInt(document.getElementById('mb-farm').value),
+      };
+      res = await api('POST', '/operations/batches', body);
+    } else if (currentModal === 'shipment') {
+      const dep = document.getElementById('ms-dep').value;
+      const body = {
+        carrier:       document.getElementById('ms-carrier').value.trim(),
+        origin:        document.getElementById('ms-origin').value.trim(),
+        destination:   document.getElementById('ms-dest').value.trim(),
+        departure:     dep ? dep + ':00' : '',
+        food_batch_id: parseInt(document.getElementById('ms-batch').value),
+      };
+      res = await api('POST', '/operations/shipments', body);
+    } else if (currentModal === 'status') {
+      const status = document.getElementById('ms-status').value;
+      res = await api('PUT', `/operations/shipments/${editId}`, { status });
+    }
+
+    if (!res.ok) {
+      showAlert('modalAlert', res.data?.message || 'Error saving.');
+      return;
+    }
+    closeModal();
+    if (currentModal === 'farm' || document.getElementById('tab-farms').style.display !== 'none') loadFarms();
+    loadBatches(); loadShipments(); loadDashboard();
+    // reload current tab
+    ['farms','batches','shipments'].forEach(t => {
+      if (document.getElementById(`tab-${t}`).style.display !== 'none') {
+        if (t==='farms') loadFarms();
+        if (t==='batches') loadBatches();
+        if (t==='shipments') loadShipments();
+      }
+    });
+  };
+
+  // ── delete ────────────────────────────────────────────────────────────────
+  const deleteRecord = async (type, id) => {
+    if (!confirm(`Delete this ${type.slice(0,-1)}?`)) return;
+    const {ok, data} = await api('DELETE', `/operations/${type}/${id}`);
+    const alertId = `${type}Alert`;
+    if (!ok) { showAlert(alertId, data.message || 'Delete failed.'); return; }
+    showAlert(alertId,'');
+    if (type==='farms') loadFarms();
+    if (type==='batches') loadBatches();
+    if (type==='shipments') loadShipments();
+    loadDashboard();
+  };
+
+  // ── init ──────────────────────────────────────────────────────────────────
+  if (token) {
+    showApp();
+  }
+
+  // enter key on login
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && document.getElementById('loginPage').style.display !== 'none') login();
+  });
+</script>
+</body>
+</html>
